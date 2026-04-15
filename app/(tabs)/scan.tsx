@@ -2,7 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Button, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  Alert,
+  Button,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 import { useProduct } from "@/contexts/ProductContext";
 import { api } from "@/services/api";
@@ -24,21 +31,33 @@ export default function ScanPage() {
 
   const handleConfirm = async () => {
     setScanned(true);
-    const response = await api.get(`/gtins/${detected}`);
-    const data = response.data;
-    setProduct({
-      description: data?.description,
-      thumbnail: data?.thumbnail,
-      brand: {
-        name: data?.brand?.name,
-        picture: data?.brand?.picture,
-      },
-      ncm: {
-        description: data?.ncm?.description,
-      },
-    });
+    try {
+      const response = await api.get(`/gtins/789600777`);
+      console.log("response: ", JSON.stringify(response));
+      const data = response.data;
+      setProduct({
+        description: data?.description,
+        thumbnail: data?.thumbnail,
+        brand: {
+          name: data?.brand?.name,
+          picture: data?.brand?.picture,
+        },
+        ncm: {
+          description: data?.ncm?.description,
+        },
+      });
 
-    router.push("/modal");
+      router.push("/modal");
+    } catch (error: any) {
+      console.log(typeof error.status);
+      if (error.status === 404) {
+        Alert.alert("Produto não Localizado");
+        setDetected(null);
+        setScanned(false);
+      } else {
+        Alert.alert("Erro no sistema");
+      }
+    }
   };
 
   const handleCleanDetected = () => {
@@ -72,6 +91,7 @@ export default function ScanPage() {
           <Button title="Limpar" onPress={handleCleanDetected} />
         </View>
       )}
+
       <CameraView
         style={styles.camera}
         facing="back"
